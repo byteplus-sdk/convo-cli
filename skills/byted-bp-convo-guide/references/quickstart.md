@@ -28,7 +28,7 @@ convo-cli init --scene voice-agent --platform web --name my-agent
 cd my-agent
 ```
 
-`init` downloads the pinned official `RTC_AIGC_Demo` source. For a clone of the [CLI-enabled Demo](https://github.com/byteplus-sdk/RTC_AIGC_Demo/tree/feat/rtc-cli-integration), run the resource and startup commands below from the repository root.
+`init` downloads the pinned official `RTC_AIGC_Demo` source. For a clone of the [Demo master branch](https://github.com/byteplus-sdk/RTC_AIGC_Demo/tree/master), run the resource and startup commands below from the repository root.
 
 Follow [resource setup](resource-setup.md) for the selected mode. Flexible defaults to ModelArk and Seed Speech. Realtime uses an OpenAI API key. Carry the selected RTC AppID into startup:
 
