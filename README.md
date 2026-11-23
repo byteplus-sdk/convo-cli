@@ -34,7 +34,7 @@ convo-cli agent resources --write
 convo-cli dev
 ```
 
-For a clone of the [CLI-enabled Demo](https://github.com/byteplus-sdk/RTC_AIGC_Demo/tree/feat/rtc-cli-integration), run the last two commands from the repository root. In an interactive terminal, choose whether to configure Flexible resources and enter an OpenAI API key for Realtime if needed. The key prompt hides your input.
+For a clone of the [Demo master branch](https://github.com/byteplus-sdk/RTC_AIGC_Demo/tree/master), run the last two commands from the repository root. In an interactive terminal, choose whether to configure Flexible resources and enter an OpenAI API key for Realtime if needed. The key prompt hides your input.
 
 Run `convo-cli agent resources --write` to select an RTC application, model and speech resources, and an optional Realtime OpenAI key. Pass `--app-id <id>` to select an RTC application by AppID. The CLI fills in the project's `.env.local` from `.env.example` and preserves local settings on subsequent runs. The browser Demo can use GetToken when the account lacks permission to read the RTC AppKey. Run `convo-cli dev` and open the reported web URL to start a conversation.
 
