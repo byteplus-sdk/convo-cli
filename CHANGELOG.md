@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.1-rc.4
+
+- Link the CLI and Skill setup guides to the Demo master branch for Flexible and Realtime calls.
+
 ## 0.0.1-rc.3
 
 ### Improvements
