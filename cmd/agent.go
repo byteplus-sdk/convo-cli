@@ -70,6 +70,24 @@ func newAgentCmd() *cobra.Command {
 // buildStartRequest loads the selected scene from agent.config_file and injects
 // the top-level identity params + AgentConfig.UserId/TargetUserId.
 func buildStartRequest(cfg *config.Config, dir string) (openapi.StartVoiceChatRequest, error) {
+	if cfg.Onboarding != nil {
+		if cfg.Onboarding.Mode == "realtime" {
+			return openapi.StartVoiceChatRequest{}, errs.New("byteplus-rtc.agent.missing_config", errs.TypeValidation, "use the Realtime Demo to start this configuration")
+		}
+		body, err := cfg.OnboardingRequest()
+		if err != nil {
+			return openapi.StartVoiceChatRequest{}, err
+		}
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return openapi.StartVoiceChatRequest{}, errs.Wrap(err, "byteplus-rtc.cli.internal", "encode configured request")
+		}
+		var req openapi.StartVoiceChatRequest
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return req, errs.Wrap(err, "byteplus-rtc.cli.internal", "decode configured request")
+		}
+		return req, nil
+	}
 	if cfg.Project.Scene != "voice-agent" {
 		return openapi.StartVoiceChatRequest{}, errs.New("byteplus-rtc.agent.missing_config", errs.TypeValidation,
 			"project scene is %q, not voice-agent", cfg.Project.Scene).
@@ -239,6 +257,11 @@ func newAgentStartCmd() *cobra.Command {
 			req, err := buildStartRequest(cfg, dir)
 			if err != nil {
 				return err
+			}
+			if cfg.Onboarding != nil && !flagDryRun {
+				if err := resources.PrepareRuntimeStart(c.Context(), cfg, &req, runtimeStartOptions{localScene: true}); err != nil {
+					return err
+				}
 			}
 			if flagDryRun {
 				out().Progress("dry-run: previewing StartVoiceChat request, not calling")

@@ -180,6 +180,9 @@ func resourceRTCApplication(ctx context.Context, cfg *config.Config, local map[s
 		}
 	}
 	id := firstNonEmptyString(requested, configured, os.Getenv("RTC_APP_ID"), local["RTC_APP_ID"])
+	if id != "" && id == os.Getenv("RTC_APP_ID") && os.Getenv("RTC_APP_KEY") != "" {
+		return id, os.Getenv("RTC_APP_KEY"), nil
+	}
 	if id != "" && id == local["RTC_APP_ID"] && local["RTC_APP_KEY"] != "" {
 		return id, local["RTC_APP_KEY"], nil
 	}
@@ -214,8 +217,8 @@ func resourceRTCApplication(ctx context.Context, cfg *config.Config, local map[s
 	if err != nil {
 		var apiErr *openapi.APIError
 		if cfg != nil && cfg.Agent.ConfigSource == config.AgentConfigSourceBrowser && errors.As(err, &apiErr) &&
-			(apiErr.Code == "AccessDenied" || strings.HasPrefix(apiErr.Code, "AccessDenied.") || apiErr.Code == "LackPolicy") {
-			fmt.Fprintln(prompt, "RTC AppKey access was denied. The browser Demo will use GetToken.")
+			(apiErr.Code == "AccessDenied" || strings.HasPrefix(apiErr.Code, "AccessDenied.") || apiErr.Code == "LackPolicy" || apiErr.Code == "InvalidActionOrVersion") {
+			fmt.Fprintln(prompt, "RTC AppKey lookup is unavailable. The browser Demo will use GetToken.")
 			return id, "", nil
 		}
 		return "", "", mapDevRTCAppError(err)

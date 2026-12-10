@@ -15,13 +15,14 @@ const SchemaVersion = 1
 // which are preserved on disk and expanded via Resolve(); AppKey is never stored
 // here — it lives only in the environment.
 type Config struct {
-	Version  int      `yaml:"version"`
-	Project  Project  `yaml:"project"`
-	RTC      RTC      `yaml:"rtc"`
-	Agent    Agent    `yaml:"agent"`
-	Features Features `yaml:"features"`
-	OpenAPI  OpenAPI  `yaml:"openapi,omitempty"`
-	Auth     Auth     `yaml:"auth,omitempty"`
+	Version    int         `yaml:"version"`
+	Project    Project     `yaml:"project"`
+	RTC        RTC         `yaml:"rtc"`
+	Agent      Agent       `yaml:"agent"`
+	Features   Features    `yaml:"features"`
+	OpenAPI    OpenAPI     `yaml:"openapi,omitempty"`
+	Auth       Auth        `yaml:"auth,omitempty"`
+	Onboarding *Onboarding `yaml:"onboarding,omitempty" json:"onboarding,omitempty"`
 }
 
 type Auth struct {
@@ -40,10 +41,11 @@ type Project struct {
 // is an env-only credential and is intentionally absent. Token is backfilled by
 // `token issue --write`.
 type RTC struct {
-	AppID  string `yaml:"app_id"`
-	RoomID string `yaml:"room_id"`
-	UserID string `yaml:"user_id"`
-	Token  string `yaml:"token,omitempty"`
+	AppID   string `yaml:"app_id"`
+	AppName string `yaml:"app_name,omitempty"`
+	RoomID  string `yaml:"room_id"`
+	UserID  string `yaml:"user_id"`
+	Token   string `yaml:"token,omitempty"`
 }
 
 // Agent holds the conversational-agent identity and a reference to its

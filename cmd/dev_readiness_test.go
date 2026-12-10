@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"convo-cli/internal/errs"
-	"convo-cli/internal/template"
 )
 
 func TestDevServiceHelperProcess(t *testing.T) {
@@ -108,7 +107,7 @@ func TestViteHTTPReadinessRequiresSuccessfulStartup(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "web", "index.html"), []byte("<html></html>"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+			ports := reserveDevTestPorts(t)
 			ready := false
 			err := runDevServices(context.Background(), dir, []string{testHelperCommand(t, "TestDevServiceHelperProcess")}, devPortEnv(ports), ports, time.Second, func() error { ready = true; return nil })
 			if err == nil || ready {
@@ -170,7 +169,7 @@ func TestViteTypecheckFailurePreventsServiceStartup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+	ports := reserveDevTestPorts(t)
 	ready := false
 	command := testHelperCommand(t, "TestDevServiceHelperProcess")
 	separator := "; "
@@ -199,7 +198,7 @@ func TestDevRequiresSuccessfulCompilation(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "web", "package.json"), []byte(`{"dependencies":{"react-scripts":"5.0.1"}}`), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+			ports := reserveDevTestPorts(t)
 			ready := false
 			err := runDevServices(context.Background(), dir, []string{testHelperCommand(t, "TestDevServiceHelperProcess")}, devPortEnv(ports), ports, time.Second, func() error { ready = true; return nil })
 			if err == nil || ready {
@@ -237,7 +236,7 @@ func TestDevCompilationWaitsForTypecheckAndHandlesChunkedLogs(t *testing.T) {
 
 func TestDevDetectsServiceLossWhileWatcherLives(t *testing.T) {
 	t.Setenv("GO_WANT_DEV_SERVICE_HELPER", "crash")
-	ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+	ports := reserveDevTestPorts(t)
 	ready := false
 	err := runDevServices(context.Background(), t.TempDir(), []string{testHelperCommand(t, "TestDevServiceHelperProcess")}, devPortEnv(ports), ports, 3*time.Second, func() error { ready = true; return nil })
 	if err == nil || !ready || !strings.Contains(err.Error(), "failed readiness") {
@@ -250,7 +249,8 @@ func TestDevWaitsForBothServicesAndProxy(t *testing.T) {
 	for _, mode := range []string{"unhealthy", "bad-proxy"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("GO_WANT_DEV_SERVICE_HELPER", mode)
-			web, server := reserveThenReleasePort(t), reserveThenReleasePort(t)
+			ports := reserveDevTestPorts(t)
+			web, server := ports.Web, ports.Server
 			taskfile := "version: 2\nscene: test-scene\nplatform: web\nruntime:\n  topology: web-server\n  ports:\n    web: " + strconv.Itoa(web) + "\n    server: " + strconv.Itoa(server) + "\ntasks:\n  dev:\n    - " + strconv.Quote(testHelperCommand(t, "TestDevServiceHelperProcess")) + "\n"
 			setupDevPortProject(t, taskfile)
 			cmd := newDevCmd()
@@ -270,7 +270,8 @@ func TestDevWaitsForBothServicesAndProxy(t *testing.T) {
 
 func TestDevReportsReadyAndPropagatesLaterFailure(t *testing.T) {
 	t.Setenv("GO_WANT_DEV_SERVICE_HELPER", "exit")
-	web, server := reserveThenReleasePort(t), reserveThenReleasePort(t)
+	ports := reserveDevTestPorts(t)
+	web, server := ports.Web, ports.Server
 	taskfile := "version: 2\nscene: test-scene\nplatform: web\nruntime:\n  topology: web-server\n  ports:\n    web: " + strconv.Itoa(web) + "\n    server: " + strconv.Itoa(server) + "\ntasks:\n  dev:\n    - " + strconv.Quote(testHelperCommand(t, "TestDevServiceHelperProcess")) + "\n"
 	setupDevPortProject(t, taskfile)
 	stdout, err := captureDevStdout(newDevCmd().Execute)
@@ -290,7 +291,7 @@ func TestDevReportsReadyAndPropagatesLaterFailure(t *testing.T) {
 
 func TestDevRejectsTaskExitBeforeReadiness(t *testing.T) {
 	t.Setenv("GO_WANT_DEV_PORT_HELPER", "1")
-	ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+	ports := reserveDevTestPorts(t)
 	ready := false
 	err := runDevServices(context.Background(), t.TempDir(), []string{testHelperCommand(t, "TestDevPortHelperProcess")}, devPortEnv(ports), ports, 2*time.Second, func() error { ready = true; return nil })
 	if err == nil || ready {

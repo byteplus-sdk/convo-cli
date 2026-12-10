@@ -1,57 +1,151 @@
-# RTC, model and speech resource setup
+# Provider and resource setup
 
-## Select resources
+Follow [quickstart](quickstart.md) as one continuous conversation. At ASR, LLM and TTS ask for the provider before its resources or local credential references. Run configuration and resource commands from the absolute project directory and keep its authentication context.
 
-When the RTC application is unresolved, discover it before asking for resource choices through the existing OpenAPI command:
+## Named resources by module
+
+`agent resources --module asr` discovers resources for the saved ASR provider; `llm`, `tts` and `rtc` select the other groups. Seed application mode queries speech applications, ModelArk queries model endpoints and API keys, and RTC queries applications. Read returned `id`, `name` and `display_name` values. Ask with names, use IDs for duplicates and preserve the mapping for summaries.
+
+Choose the provider and its resource project before discovery. The operation defaults to that module's saved resource project; `--resource-project` explicitly overrides it for the operation. Keep third-party model, region and voice choices tied to current documentation or console access.
+
+For a Seed application:
+
+```bash
+convo-cli config set onboarding.asr.provider seed --format json
+convo-cli config set onboarding.asr.version 2.0 --format json
+convo-cli config set onboarding.asr.auth_mode application --format json
+convo-cli config set onboarding.asr.resource_project default --format json
+convo-cli agent resources --module asr --format json
+convo-cli config set onboarding.asr.app_id <selected-speech-id> --format json
+convo-cli agent resources --module asr --write --format json
+```
+
+At LLM explain that a model service generates responses and its authorized key grants access:
+
+```bash
+convo-cli config set onboarding.llm.provider modelark --format json
+convo-cli config set onboarding.llm.resource_project default --format json
+convo-cli agent resources --module llm --format json
+convo-cli config set onboarding.llm.endpoint_id <selected-model-id> --format json
+convo-cli config set onboarding.llm.api_key_id <selected-key-id> --format json
+convo-cli agent resources --module llm --write --format json
+```
+
+At RTC explain its call transport role:
+
+```bash
+convo-cli agent resources --module rtc --format json
+convo-cli config set rtc.app_id <selected-rtc-id> --format json
+convo-cli config set rtc.app_name '<selected resource name>' --format json
+convo-cli agent resources --module rtc --write --format json
+```
+
+Save the selected RTC ID before its returned name. The name is shown in the CLI runtime summary presented by the Skill. A successful module write returns the same runtime configuration shape as `config show --runtime`, including the configuration, summary, request and readiness. The module write verifies selected resources and retrieves local environment references for their credentials. Matching `RTC_APP_ID` and `RTC_APP_KEY` can be reused. Browser projects use signed `GetToken` when AppKey access is denied or its lookup operation is unavailable. Verify browser preflight and actual RTC join, keeping tokens and keys out of copied results. Check Seed ASR and TTS service access separately with `agent check`; resource visibility and service activation have separate results.
+
+## Provider fields
+
+Use `config set <field> <value>`. Public module fields are below `onboarding.asr`, `onboarding.llm`, `onboarding.tts` or `onboarding.realtime`. Credential keys are below that module's `credentials` and are case-sensitive. Supply a literal `${ENV_NAME}` reference to a locally configured value.
+
+| Module | Provider value | Public fields | Fields below `credentials` |
+| --- | --- | --- | --- |
+| ASR | `seed` | `version`, `auth_mode=application`, `app_id`, `resource_project`, `language` | Application access retrieves `AccessToken`; `auth_mode=api-key` uses `ApiKey`. |
+| ASR | `amazon` | `region`; optional `language` | `ID`, `Secret` |
+| ASR | `google-v1` | `language`; optional `model` | `CredentialsJSON` |
+| ASR | `google-v2` | `recognizer_path`; optional `language` and `model` overrides | `CredentialsJSON` |
+| ASR | `gateway` | `url` (`wss://`), `language` | `APIKey` |
+| LLM | `modelark` | `resource_project`, `endpoint_id`, `api_key_id` | Resource access retrieves `APIKey`. |
+| LLM | `openai` or `google` | `model` | `APIKey` |
+| LLM | `custom` | `url` (`https://`), `model` | `APIKey` |
+| LLM | `bedrock` | `region`, `model` (Bedrock model ID) | `AccessKeyId`, `SecretAccessKey` |
+| TTS | `seed` | `version`, `auth_mode=application`, `app_id`, `resource_project`, `language`, `voice` | Application access retrieves `token`; `auth_mode=api-key` uses `ApiKey`. |
+| TTS | `openai` | `model`, `voice` | `APIKey` |
+| TTS | `amazon` | `region`, `language`, `voice` | `ID`, `Secret` |
+| TTS | `google` | `language`, `voice` | `CredentialsJSON` |
+| TTS | `gateway` | `url` (`wss://`), `voice` | `APIKey` |
+| TTS | `elevenlabs` or `minimax` | `model`, `voice` (Voice ID); optional service `url` | `APIKey` |
+| Realtime | `openai` | `voice`; `role` and `welcome` below `onboarding` | `APIKey` |
+
+Seed ASR supports `en-US` and `zh-CN` under this contract. Confirm provider language, model, region and voice from current documentation; present actual defaults when reported and retain the user's selections. Seed TTS supports system and existing cloned voices with matching resource access. Verify voice availability through discovery, service checks and the first call.
+
+## Local credentials and reuse
+
+Prepare protected `.env.local` storage or a local secret-input operation and ask the user to complete credential input there. Save environment references through `config set`; values stay out of chat, API request arguments, shell history and copied logs. Use credential presence in summaries.
+
+For an already configured Seed key:
+
+```bash
+convo-cli config set onboarding.asr.auth_mode api-key --format json
+convo-cli config set onboarding.asr.credentials.ApiKey '${ASR_KEY}' --format json
+```
+
+For Amazon ASR, choose an available region; language is optional under the current contract:
+
+```bash
+convo-cli config set onboarding.asr.provider amazon --format json
+convo-cli config set onboarding.asr.region <available-region> --format json
+convo-cli config set onboarding.asr.credentials.ID '${ASR_AWS_ACCESS_KEY_ID}' --format json
+convo-cli config set onboarding.asr.credentials.Secret '${ASR_AWS_SECRET_ACCESS_KEY}' --format json
+```
+
+For Google v2, choose the user's actual recognizer and any supported overrides:
+
+```bash
+convo-cli config set onboarding.asr.provider google-v2 --format json
+convo-cli config set onboarding.asr.recognizer_path <recognizer-path> --format json
+convo-cli config set onboarding.asr.credentials.CredentialsJSON '${ASR_GOOGLE_CREDENTIALS_JSON}' --format json
+```
+
+Parse Google credential files as JSON objects and serialize once to compact JSON for the environment value. Single-quote the dotenv value when the JSON contains no single quote, preserving quotes and JSON escapes. Reload in a clean process environment and run `agent check` from the project before startup. Report credential presence, JSON validity and cloud access separately.
+
+The referenced variables must exist in the process environment or project `.env.local`. `config show --runtime` reports required local credential presence and readiness; `config validate` checks configuration. Account resource writes retrieve Seed/ModelArk credentials through authorization.
+
+If both speech modules use Seed, offer reuse of the selected application or established API-key reference, then select the TTS version and voice. Copy an ASR `AccessToken` reference to TTS `token` for application mode, or reuse `ApiKey` for API-key mode. OpenAI LLM and TTS can reuse an established `APIKey` reference. Check permissions for each operation and inspect runtime configuration after changes.
+
+## Query results and recovery
+
+An empty candidate group means the query succeeded with no resources. An error leaves availability unresolved. Read the error code, field, details, hint and returned console guidance; retain successful selections and explain the affected module and next action. Retry discovery or the module write after the input or account/service condition changes.
+
+For an invalid or expired Signin refresh token, run `convo-cli auth login --force --browser=open` in the project and have the user authorize the intended account. DNS, TLS and timeout errors need connection recovery. HTTP 401 indicates rejected credentials; HTTP 403 requires checking credentials and access. `AccessDenied.NoPermissionForApp` requires an accessible RTC application or access from its owner/IAM administrator. `ApplicationCredentials` HTTP 403 requires Seed application credential access from the account administrator.
+
+After a failed configuration write or resource check, inspect `config show --runtime`, identify the affected field and return to that module in the conversation. Preserve valid choices and repair configuration, local references or service permissions before retrying. Resource creation follows a successful empty query. For the existing resource command, `data.discovery` reports `available`, `empty` or `failed` per group and speech errors can appear in `data.speech_error`.
+
+| Resource | Guide and action |
+| --- | --- |
+| Model service | [ModelArk online inference](https://docs.byteplus.com/en/docs/modelark/online-inference-standard): create a service in the target project and wait until it is ready. |
+| Model API key | [Obtain an API key](https://docs.byteplus.com/en/docs/modelark/api-key): create a named key with access to the selected service in that project. |
+| Speech application | [Old Console Guide](https://docs.byteplus.com/en/docs/byteplusvoice/Speech_Console_Guide#E4ysfjvI): create an application in the [Seed Speech console](https://console.byteplus.com/voice/app), then activate the ASR and TTS services used by the setup. |
+| RTC application | Open the RTC console linked by the CLI and create an application or request access to an existing one. |
+
+Keep reported project, region and status filters. If a selected resource disappears, rediscover and ask for a replacement. For Seed connection failures, inspect module, endpoint, resource, HTTP status and sanitized cause. Compare saved configuration with the runtime request before attributing failure to service permissions. State the specific recovery action and retain the project for later resume.
+
+## Account changes and permission failures
+
+1. Keep the absolute project and authentication storage context. Stop its running dev process before switching accounts.
+2. Privately check shell and `.env.local` credential ownership and update previous-account credentials locally. Shell variables take precedence. The server uses `BYTEPLUS_ACCESS_KEY_ID` and `BYTEPLUS_SECRET_ACCESS_KEY`; the CLI also supports them as an authentication fallback.
+3. For Signin, run `convo-cli auth login --force --browser=open` and have the user authorize the intended account. For environment authentication, configure its access keys locally and verify resource discovery.
+4. Rediscover affected modules with `agent resources --module asr`, using `llm`, `tts` or `rtc` as needed. Save chosen IDs and use the matching module write. Review account ownership and access for RTC and provider resources.
+5. Recheck provider access, inspect the runtime summary and start with the selected RTC application. Compare the Demo's loaded configuration before calling.
+
+`convo-cli dev --reconfigure` supports interactive RTC reselection. For the existing resource command, inspect `restart_required` and `next_steps` after a write. Reselecting the model key or speech application clears its previous local credential; the runtime obtains the selected resource's credential.
+
+## Existing resource command
+
+For a manual clone of the [Demo master branch](https://github.com/byteplus-sdk/RTC_AIGC_Demo/tree/master), or an established workflow using `agent resources`, the command remains available:
+
+```bash
+convo-cli agent resources --format json
+convo-cli agent resources --write --app-id <selected-rtc-id> --resource-project <project> --model-endpoint-id <selected-model-id> --model-api-key-id <selected-key-id> --speech-app-id <selected-speech-id> --format json
+convo-cli dev --app-id <selected-rtc-id>
+```
+
+Reuse explicit selections and ask for remaining choices at their module. The command's `data.choices` contains model endpoints, model API keys and speech applications. In noninteractive selection errors, `error.details.candidates` describes the current group and `error.details.choices` contains the discovered groups. Map the chosen name to its ID and retry.
+
+For unresolved RTC discovery in this workflow, use the existing OpenAPI command:
 
 ```bash
 convo-cli openapi invoke --action DescribeApps --version 2018-01-01 --method GET --query Offset=0 --query Limit=100 --query ProjectName=default --query UserName=vcloud --query Platform=0 --query Keyword= --format json
 ```
 
-Capture the response privately and expose only `AppId`, `Name`, and activity status from `data.body.Result.AppList`. The response may contain credentials. Accept applications whose `Status` or fallback `InstanceStatus` is `1` (string or number). Page with `Offset += 100` until a short page or a page with no new AppIDs, with a limit of 100 pages. Deduplicate by AppID. Keep the RTC query's `ProjectName=default` separate from the model and speech `--resource-project`.
+Capture the response privately; expose `AppId`, `Name` and activity status from `data.body.Result.AppList`. It can contain credentials. Accept `Status` or fallback `InstanceStatus` equal to `1` (number or string). Page with `Offset += 100` until a short page or a page with no new AppIDs, up to 100 pages; deduplicate AppIDs. The RTC `ProjectName=default` query is separate from the model/speech `--resource-project`.
 
-Reuse an explicitly selected RTC AppID or the project's configured application. For an unresolved RTC choice, include the active applications with the provider choices below. Use names for selection and AppIDs to distinguish duplicate names. If no active application is available, report the account/query context and request access to an RTC application. The browser-configured Demo uses `DescribeApps` for discovery and `GetToken` for room tokens.
-
-For Realtime, the user can enter their OpenAI API key at the hidden prompt in an interactive `convo-cli agent resources --write` session. They can skip Flexible resource configuration. In automation, supply `OPENAI_API_KEY` in the local environment.
-
-For a custom LLM endpoint, set the HTTPS endpoint in `CUSTOM_LLM_URL` and its credential in `CUSTOM_LLM_API_KEY` locally. The browser endpoint must match the configured URL. The CLI uses `OPENAI_API_KEY` for the OpenAI endpoint and `GOOGLE_LLM_API_KEY` for the Google endpoint.
-
-For Flexible with ModelArk and Seed Speech:
-
-1. After authentication, run `convo-cli agent resources --format json`. Use the same `--resource-project` for discovery and saving.
-2. Read `data.choices.model_endpoints`, `model_api_keys`, and `speech_apps`. Each candidate has `id`, `name`, and `display_name`. The query includes the project, region, and status filters; `data.discovery` reports each resource group's status.
-3. Collect unresolved RTC, model service, model API key, and speech application choices in one question, using their names or `display_name`. Explain their purposes as needed: generating answers, authorizing model access, and handling speech. Use these names in questions and completion messages. Map each choice to its returned `id`.
-4. Reuse the user's explicit selections. Otherwise, ask which resources to use, including when a group has one candidate. For duplicate or missing names, use the CLI's display labels and clarify ambiguous replies.
-5. Save the selected IDs:
-
-```bash
-convo-cli agent resources --write --app-id <selected-rtc-id> --resource-project <project> --model-endpoint-id <selected-model-id> --model-api-key-id <selected-key-id> --speech-app-id <selected-speech-id> --format json
-```
-
-The CLI saves the RTC application and the verified provider selections in `.env.local`. Continue to `convo-cli dev` when startup is within the authorized task. Keep the same project directory and authentication context throughout.
-
-In a terminal, `convo-cli agent resources --write` accepts a number or name. For Agent calls, `byteplus-rtc.dev.selection_required` returns all groups in `error.details.choices` and the current group's candidates in `error.details.candidates`. Ask the user to choose from these labels, then retry with the mapped IDs. If a resource has disappeared, query again and ask for a replacement.
-
-## Query results
-
-- `available`: show the candidates.
-- `empty`: state which resource is missing and the query's project, region, and status filter. Link the setup guide below and query again after setup.
-- `failed`: explain the reported error and retry after resolving it. Resource availability is unknown. Speech query errors appear in `data.speech_error`; other query errors use the CLI error envelope. Retain successful results and include the returned setup links.
-
-| Resource | Guide and setup |
-| --- | --- |
-| Model service | [ModelArk online inference](https://docs.byteplus.com/en/docs/modelark/online-inference-standard): create a service in the target project and wait until it is ready. |
-| Model API key | [Obtain an API key](https://docs.byteplus.com/en/docs/modelark/api-key): create a named key in the model service's project with access to that service. |
-| Speech application | [Old Console Guide](https://docs.byteplus.com/en/docs/byteplusvoice/Speech_Console_Guide#E4ysfjvI): create an application in the [Seed Speech console](https://console.byteplus.com/voice/app) and activate ASR and TTS. The application provides App ID and Access Token after activation. |
-
-## Account changes and permission failures
-
-1. Keep the absolute project path and authentication storage context on every command. Stop the project's running dev process before changing accounts. Retain the user's authorization to configure and start the project.
-2. Review RTC and provider variables in the shell and `.env.local` without exposing their values. Update or unset credentials belonging to the previous account through the local credential workflow. Shell variables take precedence over `.env.local`. The companion server uses configured `BYTEPLUS_ACCESS_KEY_ID` and `BYTEPLUS_SECRET_ACCESS_KEY`; CLI requests can use them as an authentication fallback.
-3. Run `convo-cli auth login --force --browser=open` when switching Signin accounts. Ask the user to authorize the intended account in the browser. For environment-based authentication, use the intended account's access keys and verify access through resource discovery.
-4. Repeat [resource selection](#select-resources) under the new authentication context. Discover RTC, model and speech resources, collect unresolved choices together by name, and save the chosen provider IDs with `convo-cli agent resources --write`. Changing the model key or speech application clears its previous local credential. Runtime requests obtain credentials for the selected resources. A selected model API key ID takes precedence over `BYTEPLUS_MODEL_API_KEY`.
-5. Inspect `restart_required` and `next_steps` in the save result. When startup is authorized, run `convo-cli dev` with the newly selected RTC AppID to start the services with the saved application. Report the returned runtime status and URLs. For projects with a saved agent scene, run `convo-cli agent check` from another terminal in the same project and authentication context after RTC configuration is saved. Resolve check failures before starting a conversation. The Demo checks its provider selection before joining a room.
-
-For `AccessDenied.NoPermissionForApp`, select an RTC application accessible to the authenticated account or ask its owner or IAM administrator to grant access. `convo-cli dev --reconfigure` also supports selecting an RTC application again and refreshing its credentials in a terminal.
-
-For an empty Project selector, ask the account administrator to check project visibility and permissions. For `ApplicationCredentials` HTTP 403, check Seed Speech application access with the account administrator. Check ASR and TTS activation with `convo-cli agent check`. Ask the user's organization or application owner to identify the account administrator when needed. Continue resource discovery after access is granted.
+In an interactive `agent resources --write` session, Flexible resources and the Realtime key can be configured independently. The Realtime hidden prompt stores `OPENAI_API_KEY`. Existing custom LLM projects use `CUSTOM_LLM_URL` and `CUSTOM_LLM_API_KEY`; the browser endpoint must match. OpenAI uses `OPENAI_API_KEY`, and Google LLM uses `GOOGLE_LLM_API_KEY`. Keep these values local.

@@ -29,11 +29,16 @@ type bytePlusAgentResourceContract struct{}
 
 func (bytePlusAgentResourceContract) Command() *cobra.Command {
 	var projectName string
+	var module string
+	var voices bool
 	var write bool
 	cmd := &cobra.Command{
 		Use:   "resources",
 		Short: "Find model services, API keys and speech applications by name",
 		RunE: func(c *cobra.Command, args []string) error {
+			if module != "" || voices {
+				return runModuleResources(c, module, projectName, voices, write)
+			}
 			if write {
 				return configureResourceCommand(c, projectName)
 			}
@@ -80,6 +85,8 @@ func (bytePlusAgentResourceContract) Command() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&projectName, bytePlusProjectFlag, "default", "BytePlus resource project name")
+	cmd.Flags().StringVar(&module, "module", "", "query or associate the configured asr, llm, tts or rtc resources")
+	cmd.Flags().BoolVar(&voices, "voices", false, "list current Seed system voices or existing cloned voices for TTS")
 	cmd.Flags().String("app-id", "", "select an RTC application for --write")
 	cmd.Flags().BoolVar(&write, "write", false, "configure RTC credentials, Flexible resources and an optional Realtime OpenAI API key in .env.local")
 	cmd.Flags().String(bytePlusModelEndpointFlag, "", "select a ModelArk endpoint ID")
@@ -96,7 +103,7 @@ func (bytePlusAgentResourceContract) ConfigureStart(cmd *cobra.Command) {
 }
 
 func (bytePlusAgentResourceContract) PrepareStart(ctx context.Context, cfg *config.Config, cmd *cobra.Command, dryRun bool) (func(), error) {
-	if dryRun {
+	if dryRun || cfg != nil && cfg.Onboarding != nil {
 		return func() {}, nil
 	}
 	selection := bytePlusResourceSelection{
@@ -128,6 +135,20 @@ func (bytePlusAgentResourceContract) PrepareRuntimeStart(ctx context.Context, cf
 	if err := json.Unmarshal(request.Config, &voiceConfig); err != nil {
 		return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation,
 			"runtime VoiceChat Config is invalid JSON: %s", err)
+	}
+	if cfg != nil && cfg.Onboarding != nil {
+		if err := hydrateOnboardingRuntime(ctx, cfg, voiceConfig); err != nil {
+			return err
+		}
+		if err := hydrateOnboardingAgent(cfg, request.AgentConfig); err != nil {
+			return err
+		}
+		raw, err := json.Marshal(voiceConfig)
+		if err != nil {
+			return errs.Wrap(err, "byteplus-rtc.cli.internal", "encode configured runtime")
+		}
+		request.Config = raw
+		return nil
 	}
 	selection := bytePlusResourceSelection{}
 	if llm, ok := voiceConfig["LLMConfig"].(map[string]any); ok {

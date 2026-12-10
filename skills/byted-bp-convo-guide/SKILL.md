@@ -1,43 +1,47 @@
 ---
 name: byted-bp-convo-guide
-description: Explain, integrate, run, and diagnose BytePlus RTC conversational AI and VoiceChat workflows. Use this Skill whenever a user asks about a BytePlus voice agent, StartVoiceChat, RTC_AIGC_Demo, convo-cli, room audio, ASR, LLM, TTS, or related BytePlus RTC documentation and errors.
+description: Guide, configure, run and diagnose BytePlus RTC conversational AI and VoiceChat projects. Use for BytePlus voice agents, StartVoiceChat, RTC_AIGC_Demo, convo-cli, ASR, LLM, TTS, room audio and related RTC documentation or errors.
 version: "0.0.1-rc.4"
 ---
 
 # BytePlus Conversational AI Guide
 
-Route the request by stage, then load the matching reference. Keep commands and links within the BytePlus product surface.
-
-## Workflow
-
-1. For product capabilities and the shortest setup path, read `references/quickstart.md`.
-2. For resource selection, account changes, or resource permission failures, read `references/resource-setup.md`.
-3. For StartVoiceChat or StopVoiceChat request design, read `references/voicechat-api.md`.
-4. For join, welcome-message, ASR, response, or audio failures, read `references/runtime-diagnosis.md`.
-5. For current product facts or API details, read `references/documentation-retrieval.md` and verify them with `convo-cli docs`.
-
-Before executing CLI operations, run:
+Guide the user in their language. Use English for CLI commands and technical identifiers. For execution, resolve the installed CLI path and verify its version once; use the user's supplied binary when evaluating a package. Attach this Skill's `name/version` as process-scoped `VE_SKILL_ID` metadata, omitting it from user-facing examples.
 
 ```bash
 convo-cli version --format json
 ```
 
-If the command is unavailable and the user authorizes installation, run:
+The module-scoped resource and runtime configuration flow requires 0.0.1-rc.4 or later. Check the installed version and command help before execution. Earlier installations can use the [existing resource workflow](references/resource-setup.md#existing-resource-command). Install or update the public CLI when it is part of the authorized task.
 
-```bash
-npm install -g @byteplus/convo-cli
-```
+## Route by intent
 
-For project setup, follow `references/quickstart.md` as one continuous workflow. Keep the project directory, authentication context and resource selections across commands. Collect unresolved resource choices together, then save and start within the user's requested scope. Pause for browser authorization, missing choices or a blocking error.
+| Intent or stage | Reference |
+| --- | --- |
+| New project, existing configuration, interruption, startup or first call | [Quickstart](references/quickstart.md) |
+| Provider fields, named resources, local credentials or account access | [Resource setup](references/resource-setup.md) |
+| Seed voices, avatar, features, advanced settings, extensions or Realtime | [Onboarding options](references/onboarding-options.md) |
+| Start, stop or signed VoiceChat API operations | [VoiceChat API](references/voicechat-api.md) |
+| Join, greeting, recognition, response or audio failure | [Runtime diagnosis](references/runtime-diagnosis.md) |
+| Current provider, model, voice, protocol or parameter facts | [Documentation retrieval](references/documentation-retrieval.md) |
 
-Read every JSON result's top-level `_notice`. Report relevant update or Skill synchronization notices after completing the active task. Respect `CONVO_CLI_NO_UPDATE_NOTIFIER=1` and `CONVO_CLI_NO_SKILLS_NOTIFIER=1` in managed automation.
+## Guide the conversation
 
-## Safety
+Confirm language, environment and the existing project or new absolute directory. Explain ASR as “understand the user”, LLM as “generate a response” and TTS as “make the AI speak”. Ask for each module's provider before its named resources or local credential references. Reuse answers and saved choices; offer Seed speech credential reuse when applicable. Continue through ASR → LLM → TTS → avatar → features → advanced, then RTC, summary and the first call. Realtime uses its independent route.
 
-- Keep AppKey, access keys, model keys, speech keys, and session tokens out of config, logs, and chat responses.
-- Ask the user to complete browser authorization when account interaction is required.
-- Use `convo-cli doctor` for read-only readiness checks before changing project state.
-- Treat `UpdateVoiceChat` as unsupported by the current BytePlus CLI contract.
+Use `init`, `config set`, `config show --runtime`, `config validate`, `agent resources`, `agent check` and `dev` as described in the references. The Agent owns the question order and conversational stage. Choose the next question from saved configuration, readiness results and unresolved user choices. After an interruption or edit, inspect configuration, return to the affected module and recheck its dependencies.
+
+Carry the absolute project directory and authentication context across commands. Show named choices and the next action in the user's language. Fetch current documentation before selecting new providers, models, voices, protocols or advanced fields; verify image and tool capabilities against it. Keep commands and links within the BytePlus product surface.
+
+Present the CLI runtime summary in the conversation: providers, named resources, role, welcome, voice, avatar, features and RTC application. Edit configuration through the Skill or the Demo's existing Configure controls, then compare the loaded request before calling. Complete the first call after an AI response and user-confirmed audible speech; an enabled avatar also needs video confirmation. Report the reached stage when that evidence is pending.
+
+## Credentials and failures
+
+Collect keys, tokens, credential JSON and signatures through local hidden input or protected local tooling. Values stay in `.env.local` or the process environment; configuration contains `${ENV_NAME}` references. Summaries show credential presence. Sanitize copied tool results and dialogue evidence.
+
+For errors, inspect the returned code, field, details and hint, retain saved choices and resolve the affected configuration, account or service condition before retrying. Prepare required local input or browser authorization and resume after the user completes it. Use `convo-cli doctor` for read-only readiness checks and the matching reference for runtime failures.
+
+Read every JSON result's `_notice`. Report relevant update or Skill notices after the active task; synchronize through the installed CLI's `skills sync` with the required authorization, then load the synchronized Skill. Respect `CONVO_CLI_NO_UPDATE_NOTIFIER=1` and `CONVO_CLI_NO_SKILLS_NOTIFIER=1` in managed automation.
 
 ## Sources
 

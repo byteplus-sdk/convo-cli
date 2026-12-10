@@ -29,6 +29,14 @@ func providerCredential(key string) (string, error) {
 	return value, nil
 }
 
+func runtimeProviderCredential(module, key string) (string, error) {
+	scoped := module + "_" + key
+	if strings.TrimSpace(os.Getenv(scoped)) != "" {
+		return providerCredential(scoped)
+	}
+	return providerCredential(key)
+}
+
 func hydrateGatewayProvider(kind string, config map[string]any) error {
 	module := strings.TrimSuffix(kind, "Config")
 	invalid := func(field string) error {
@@ -63,7 +71,7 @@ func hydrateGatewayProvider(kind string, config map[string]any) error {
 		return invalid("Voice")
 	}
 	urlKey := module + "_GATEWAY_API_URL"
-	address, err := providerCredential(urlKey)
+	address, err := runtimeProviderCredential(module, urlKey)
 	if err != nil {
 		return err
 	}
@@ -71,7 +79,7 @@ func hydrateGatewayProvider(kind string, config map[string]any) error {
 	if err != nil || u.Scheme != "wss" || u.Hostname() == "" || u.User != nil || strings.Contains(address, "#") {
 		return errs.New("byteplus-rtc.agent.missing_config", errs.TypeValidation, "%s must be a secure WebSocket URL without credentials or a fragment", urlKey)
 	}
-	apiKey, err := providerCredential(module + "_GATEWAY_API_KEY")
+	apiKey, err := runtimeProviderCredential(module, module+"_GATEWAY_API_KEY")
 	if err != nil {
 		return err
 	}
@@ -105,6 +113,15 @@ func hydrateOtherRuntimeProviders(voice map[string]any, localScene bool) error {
 			continue
 		}
 		params := providerObject(config, "ProviderParams")
+		module := strings.TrimSuffix(kind, "Config")
+		set := func(target map[string]any, field, key string) error {
+			value, err := runtimeProviderCredential(module, key)
+			if err != nil {
+				return err
+			}
+			target[field] = value
+			return nil
+		}
 		switch provider {
 		case "Amazon", "amazon":
 			if err := set(params, "ID", "AWS_ACCESS_KEY_ID"); err != nil {
@@ -132,6 +149,17 @@ func hydrateOtherRuntimeProviders(voice map[string]any, localScene bool) error {
 			if kind == "TTSConfig" {
 				params["URL"] = firstNonEmptyString(os.Getenv("OPENAI_TTS_URL"), "https://api.openai.com/v1/audio/speech")
 			}
+		case "Elevenlabs", "minimax_bidirection":
+			if kind != "TTSConfig" {
+				return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation, "unsupported %s provider %q", kind, provider)
+			}
+			key := "ELEVENLABS_API_KEY"
+			if provider == "minimax_bidirection" {
+				key = "MINIMAX_API_KEY"
+			}
+			if err := set(params, "APIKey", key); err != nil {
+				return err
+			}
 		default:
 			return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation, "unsupported %s provider %q", kind, provider)
 		}
@@ -142,12 +170,27 @@ func hydrateOtherRuntimeProviders(voice map[string]any, localScene bool) error {
 		}
 	}
 	if llm, ok := voice["LLMConfig"].(map[string]any); ok && llm["Provider"] != "BytePlus" && llm["Mode"] != "BytePlusArk" {
-		key, err := runtimeLLMKey(llm, localScene)
-		if err != nil {
-			return err
-		}
-		if err := set(llm, "APIKey", key); err != nil {
-			return err
+		if llm["Provider"] == "Amazon" {
+			for _, credential := range []struct{ field, environment string }{
+				{"AccessKeyId", "AWS_ACCESS_KEY_ID"},
+				{"SecretAccessKey", "AWS_SECRET_ACCESS_KEY"},
+			} {
+				value, err := runtimeProviderCredential("LLM", credential.environment)
+				if err != nil {
+					return err
+				}
+				llm[credential.field] = value
+			}
+		} else {
+			key, err := runtimeLLMKey(llm, localScene)
+			if err != nil {
+				return err
+			}
+			value, err := runtimeProviderCredential("LLM", key)
+			if err != nil {
+				return err
+			}
+			llm["APIKey"] = value
 		}
 	}
 	if avatar, ok := voice["AvatarConfig"].(map[string]any); ok && avatar["Enabled"] == true {
@@ -254,7 +297,8 @@ func runtimeLLMKey(llm map[string]any, localScene bool) (string, error) {
 			return "GOOGLE_LLM_API_KEY", nil
 		}
 	}
-	if address != strings.TrimSpace(os.Getenv("CUSTOM_LLM_URL")) {
+	configuredURL := firstNonEmptyString(os.Getenv("LLM_CUSTOM_LLM_URL"), os.Getenv("CUSTOM_LLM_URL"))
+	if address != configuredURL {
 		return "", errs.New("byteplus-rtc.agent.missing_config", errs.TypeValidation, "LLMConfig.Url must match the custom endpoint configured in CUSTOM_LLM_URL")
 	}
 	return "CUSTOM_LLM_API_KEY", nil
