@@ -4,8 +4,10 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"convo-cli/internal/errs"
@@ -157,6 +159,9 @@ func Validate(c *Config) Report {
 	if c.Project.Scene == "voice-agent" {
 		findings = append(findings, validateAgent(c)...)
 	}
+	if c.Onboarding != nil {
+		findings = append(findings, validateOnboarding(c.Onboarding)...)
+	}
 	profile := product.Current()
 	if profile.Capabilities.StrictOpenAPIProfile &&
 		(c.OpenAPI.Endpoint != profile.OpenAPIEndpoint || c.OpenAPI.Service != profile.OpenAPIService || c.OpenAPI.Region != profile.OpenAPIRegion) {
@@ -168,6 +173,78 @@ func Validate(c *Config) Report {
 	}
 
 	return Report{OK: len(findings) == 0 || !anyError(findings), Findings: findings}
+}
+
+func validateOnboarding(o *Onboarding) []Finding {
+	if err := o.Validate(); err != nil {
+		field, message := "onboarding", err.Error()
+		if typed, ok := errs.As(err); ok {
+			field, message = typed.Param, typed.Message
+			if typed.Code == "byteplus-rtc.config.invalid_field" {
+				message = "invalid " + field + ": " + message
+			}
+		}
+		return []Finding{{Field: field, Severity: SevError, Message: message}}
+	}
+	groups := map[string]map[string]string{"advanced": o.Advanced.Credentials}
+	if o.Mode == "realtime" {
+		groups["realtime"] = o.Realtime.Credentials
+	} else {
+		groups["asr"], groups["llm"], groups["tts"] = o.ASR.Credentials, o.LLM.Credentials, o.TTS.Credentials
+		if o.Avatar.Enabled {
+			groups["avatar"] = o.Avatar.Credentials
+		}
+		if o.Features.WebSearch.Enabled {
+			groups["features.web_search"] = o.Features.WebSearch.Credentials
+		}
+		if len(o.Features.BusinessTools) > 0 {
+			groups["features"] = o.Features.Credentials
+		}
+	}
+	var findings []Finding
+	if o.Mode != "realtime" {
+		for _, name := range []string{"asr", "llm", "tts"} {
+			module := o.Module(name)
+			key := ""
+			if module.Provider == "seed" && module.AuthMode == "application" && module.Credentials["AccessToken"] == "" && module.Credentials["token"] == "" {
+				key = "AccessToken"
+			}
+			if module.Provider == "modelark" && module.Credentials["APIKey"] == "" {
+				key = "APIKey"
+			}
+			if key != "" {
+				field := "onboarding." + name + ".credentials." + key
+				findings = append(findings, Finding{Field: field, Severity: SevError, Message: "required field " + field + " is missing"})
+			}
+		}
+	}
+	names := make([]string, 0, len(groups))
+	for name := range groups {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		keys := make([]string, 0, len(groups[name]))
+		for key := range groups[name] {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			value, missing := ResolveEnv(groups[name][key])
+			field := "onboarding." + name + ".credentials." + key
+			if len(missing) > 0 || strings.TrimSpace(value) == "" {
+				findings = append(findings, Finding{Field: field, Severity: SevError, Message: field + " references an unavailable environment variable"})
+				continue
+			}
+			if key == "CredentialsJSON" {
+				var document map[string]any
+				if json.Unmarshal([]byte(value), &document) != nil || document == nil {
+					findings = append(findings, Finding{Field: field, Severity: SevError, Message: "invalid Google credentials JSON object"})
+				}
+			}
+		}
+	}
+	return findings
 }
 
 // validateAgent checks that a voice-agent project references its external AI

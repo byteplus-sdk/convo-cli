@@ -76,9 +76,45 @@ func newOpenAPIInvokeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if !flagDryRun && action == "StartVoiceChatWithRealtimeAPI" && cfg.Onboarding != nil && cfg.Onboarding.Mode == "realtime" {
+				if err := cfg.Onboarding.ValidateSection("realtime"); err != nil {
+					return err
+				}
+				key, err := onboardingCredential(cfg.Onboarding.Realtime.Credentials, "APIKey")
+				if err != nil {
+					return err
+				}
+				var request map[string]any
+				if err := json.Unmarshal(body, &request); err != nil || request == nil {
+					return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation, "Realtime request must be a JSON object")
+				}
+				llm, ok := request["LLMConfig"].(map[string]any)
+				if !ok {
+					return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation, "Realtime LLMConfig is required")
+				}
+				if llm["Provider"] != "openai" || llm["Url"] != nil || llm["URL"] != nil {
+					return errs.New("byteplus-rtc.openapi.invalid_request", errs.TypeValidation, "Realtime uses the configured OpenAI provider endpoint")
+				}
+				llm["Token"] = key
+				agent, _ := request["AgentConfig"].(map[string]any)
+				if err := hydrateOnboardingAgent(cfg, agent); err != nil {
+					return err
+				}
+				body, err = json.Marshal(request)
+				if err != nil {
+					return errs.Wrap(err, "byteplus-rtc.cli.internal", "encode Realtime setup request")
+				}
+			}
 			query, err := parseQueryArgs(queryArgs)
 			if err != nil {
 				return err
+			}
+			if flagDryRun {
+				var value any
+				if len(body) > 0 && json.Unmarshal(body, &value) != nil {
+					value = "body configured"
+				}
+				return out().Data(map[string]any{"dry_run": true, "action": action, "version": version, "method": method, "query": query, "body": config.SafeOnboardingValue(value)})
 			}
 			ctx, cancel := context.WithTimeout(c.Context(), timeout)
 			defer cancel()

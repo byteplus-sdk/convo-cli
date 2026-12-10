@@ -1,7 +1,16 @@
 # Changelog
 
+## Unreleased
+
 ## 0.0.1-rc.4
 
+- Guide provider-by-provider onboarding through the Skill, using project, configuration, resource and development commands for execution.
+- Save provider choices and expose a sanitized runtime configuration, request and readiness summary through `config show --runtime`.
+- Discover module-specific RTC, Seed and ModelArk resources, current Seed system voices and account-owned cloned voices; use current provider documentation for third-party selections.
+- Validate provider rates, speech context, optional ASR parameters and Web subtitle modes.
+- Preserve local environment references, Google credential JSON and OpenAI Speed "1.0"; check selected resource access and reuse matching RTC credentials.
+- Generate projects from compatible local Demo archives verified with a full commit and SHA-256.
+- Pin the Web Demo to the reviewed master commit with saved CLI settings and the startup initialization fix.
 - Link the CLI and Skill setup guides to the Demo master branch for Flexible and Realtime calls.
 
 ## 0.0.1-rc.3

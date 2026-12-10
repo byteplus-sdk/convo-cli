@@ -52,7 +52,8 @@ func newConfigCmd() *cobra.Command {
 }
 
 func newConfigShowCmd() *cobra.Command {
-	return &cobra.Command{
+	var runtime bool
+	cmd := &cobra.Command{
 		Use:   "show",
 		Short: "Show the current config",
 		RunE: func(c *cobra.Command, args []string) error {
@@ -61,9 +62,14 @@ func newConfigShowCmd() *cobra.Command {
 				return err
 			}
 			out().Progress("loaded %s", path)
+			if runtime {
+				return out().Data(makeRuntimeConfiguration(cfg, projectDir(path)))
+			}
 			return out().Data(cfg)
 		},
 	}
+	cmd.Flags().BoolVar(&runtime, "runtime", false, "show sanitized voice configuration, request and readiness")
+	return cmd
 }
 
 func newConfigGetCmd() *cobra.Command {

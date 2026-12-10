@@ -41,9 +41,11 @@ type RemoteSource struct {
 }
 
 type RemoteOptions struct {
-	CacheDir string
-	DryRun   bool
-	Client   *http.Client
+	CacheDir    string
+	DryRun      bool
+	Client      *http.Client
+	ArchivePath string
+	Source      *RemoteSource
 }
 
 type templateManifest struct {
@@ -57,6 +59,9 @@ type templateManifest struct {
 // Resolve renders an embedded template or fetches an immutable remote source.
 // A registry entry switches behavior only when Remote is non-nil.
 func Resolve(ctx context.Context, t Template, cfg *config.Config, opts RemoteOptions) ([]RenderedFile, error) {
+	if opts.Source != nil {
+		t.Remote = opts.Source
+	}
 	if !t.Available {
 		return nil, errs.New("byteplus-rtc.template.not_found", errs.TypeNotFound,
 			"template %s is reserved and not yet available", t.Key())
@@ -104,6 +109,21 @@ func FetchRemote(ctx context.Context, source RemoteSource, opts RemoteOptions) (
 	}
 	cachePath := filepath.Join(cacheDir, commit, strings.ToLower(source.SHA256)+".tar.gz")
 	archive, cacheErr := os.ReadFile(cachePath)
+	if opts.ArchivePath != "" {
+		f, err := os.Open(opts.ArchivePath)
+		if err != nil {
+			return nil, errs.Wrap(err, "byteplus-rtc.template.download_failed", "open local template archive")
+		}
+		defer f.Close()
+		archive, err = io.ReadAll(io.LimitReader(f, maxRemoteArchiveBytes+1))
+		if err != nil {
+			return nil, errs.Wrap(err, "byteplus-rtc.template.download_failed", "read local template archive")
+		}
+		if len(archive) > maxRemoteArchiveBytes {
+			return nil, contractError("local template archive exceeds the size limit")
+		}
+		cacheErr = nil
+	}
 	if cacheErr != nil && !os.IsNotExist(cacheErr) {
 		return nil, errs.Wrap(cacheErr, "byteplus-rtc.template.download_failed", "read template cache: %s", cacheErr)
 	}

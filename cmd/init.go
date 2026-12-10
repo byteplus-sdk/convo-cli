@@ -107,7 +107,11 @@ func newInitCmd() *cobra.Command {
 			out().Progress("using room=%s user=%s app=%s — change with `%s token issue --room-id <id> --user-id <id> --write` or edit %s",
 				cfg.RTC.RoomID, cfg.RTC.UserID, cfg.RTC.AppID, meta.BinName, meta.ConfigFileName)
 
-			files, err := template.Resolve(c.Context(), tmpl, cfg, template.RemoteOptions{DryRun: flagDryRun})
+			templateOptions, err := localTemplateOptions(c)
+			if err != nil {
+				return err
+			}
+			files, err := template.Resolve(c.Context(), tmpl, cfg, templateOptions)
 			if err != nil {
 				return err
 			}
@@ -189,6 +193,7 @@ func newInitCmd() *cobra.Command {
 	cmd.Flags().StringVar(&roomFlag, "room-id", "", "room_id to scaffold into config (default room-01)")
 	cmd.Flags().StringVar(&userFlag, "user-id", "", "rtc.user_id (real user) to scaffold into config (default user-01)")
 	cmd.Flags().BoolVar(&list, "list", false, "list available scene × platform combinations")
+	addLocalTemplateFlags(cmd)
 
 	affordance.Attach(cmd, affordance.Affordance{
 		When:   []string{"Starting a new project for a supported scene × platform"},

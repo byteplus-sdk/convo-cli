@@ -426,8 +426,8 @@ func TestDevFlagAndDotenvPortsReachDevTask(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = occupied.Close() })
 	declaredPort := occupied.Addr().(*net.TCPAddr).Port
-	webPort := reserveThenReleasePort(t)
-	serverPort := reserveThenReleasePort(t)
+	ports := reserveDevTestPorts(t)
+	webPort, serverPort := ports.Web, ports.Server
 
 	taskfile := "version: 2\nscene: test-scene\nplatform: web\nruntime:\n  ports:\n    web: " + strconv.Itoa(declaredPort) + "\n    server: 3001\ntasks:\n  dev:\n    - " + strconv.Quote(devPortHelperCommand(t)) + "\n"
 	dir := setupDevPortProject(t, taskfile)
@@ -470,8 +470,8 @@ func TestDevFlagAndDotenvPortsReachDevTask(t *testing.T) {
 }
 
 func TestDevImmediateTaskFailureDoesNotEmitSuccess(t *testing.T) {
-	webPort := reserveThenReleasePort(t)
-	serverPort := reserveThenReleasePort(t)
+	ports := reserveDevTestPorts(t)
+	webPort, serverPort := ports.Web, ports.Server
 	failureCommand := "exit 7"
 	if runtime.GOOS == "windows" {
 		failureCommand = "exit /b 7"
@@ -542,6 +542,20 @@ func TestDevAutoPortReplacesOnlyOccupiedPort(t *testing.T) {
 	if string(serverRaw) != strconv.Itoa(serverPort) {
 		t.Fatalf("unoccupied server port changed to %q, want %d", serverRaw, serverPort)
 	}
+}
+
+func reserveDevTestPorts(t *testing.T) template.Ports {
+	t.Helper()
+	var ports template.Ports
+	for _, port := range []*int{&ports.Web, &ports.Server} {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer listener.Close()
+		*port = listener.Addr().(*net.TCPAddr).Port
+	}
+	return ports
 }
 
 func reserveThenReleasePort(t *testing.T) int {
@@ -1001,7 +1015,8 @@ func TestDevStartsBeforeProviderResourceSelection(t *testing.T) {
 			t.Setenv("GO_WANT_DEV_SERVICE_HELPER", "exit")
 			cmd := newDevCmd()
 			cmd.SetIn(strings.NewReader(""))
-			cmd.SetArgs([]string{"--web-port", strconv.Itoa(reserveThenReleasePort(t)), "--server-port", strconv.Itoa(reserveThenReleasePort(t))})
+			ports := reserveDevTestPorts(t)
+			cmd.SetArgs([]string{"--web-port", strconv.Itoa(ports.Web), "--server-port", strconv.Itoa(ports.Server)})
 			cmd.SetErr(io.Discard)
 			stdout, err := captureDevStdout(cmd.Execute)
 			if typed, ok := errs.As(err); !ok || !typed.IsReported() {

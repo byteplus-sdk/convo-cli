@@ -23,6 +23,7 @@ var scalarFields = map[string]scalarField{
 	"project.platform":     {func(c *Config) string { return c.Project.Platform }, func(c *Config, v string) { c.Project.Platform = v }},
 	"project.region":       {func(c *Config) string { return c.Project.Region }, func(c *Config, v string) { c.Project.Region = v }},
 	"rtc.app_id":           {func(c *Config) string { return c.RTC.AppID }, func(c *Config, v string) { c.RTC.AppID = v }},
+	"rtc.app_name":         {func(c *Config) string { return c.RTC.AppName }, func(c *Config, v string) { c.RTC.AppName = v }},
 	"rtc.room_id":          {func(c *Config) string { return c.RTC.RoomID }, func(c *Config, v string) { c.RTC.RoomID = v }},
 	"rtc.user_id":          {func(c *Config) string { return c.RTC.UserID }, func(c *Config, v string) { c.RTC.UserID = v }},
 	"rtc.token":            {func(c *Config) string { return c.RTC.Token }, func(c *Config, v string) { c.RTC.Token = v }},
@@ -42,12 +43,16 @@ func SettableFields() []string {
 	for k := range scalarFields {
 		keys = append(keys, k)
 	}
+	keys = append(keys, onboardingFieldPaths()...)
 	sort.Strings(keys)
 	return keys
 }
 
-// Get reads a scalar field by dotted path.
+// Get reads a field by dotted path.
 func (c *Config) Get(path string) (string, error) {
+	if path == "onboarding" || strings.HasPrefix(path, "onboarding.") {
+		return c.getOnboardingField(path)
+	}
 	f, ok := scalarFields[path]
 	if !ok {
 		return "", unknownFieldErr(path)
@@ -55,11 +60,17 @@ func (c *Config) Get(path string) (string, error) {
 	return f.get(c), nil
 }
 
-// Set writes a scalar field by dotted path.
+// Set writes a field by dotted path.
 func (c *Config) Set(path, value string) error {
+	if path == "onboarding" || strings.HasPrefix(path, "onboarding.") {
+		return c.setOnboardingField(path, value)
+	}
 	f, ok := scalarFields[path]
 	if !ok {
 		return unknownFieldErr(path)
+	}
+	if path == "rtc.app_id" && c.RTC.AppID != value {
+		c.RTC.AppName = ""
 	}
 	f.set(c, value)
 	return nil

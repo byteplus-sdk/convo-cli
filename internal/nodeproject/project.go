@@ -44,6 +44,21 @@ func IsAIGCDemo(dir string) bool {
 	return err == nil && runtime.Mode().IsRegular() && runtime.Size() > 0
 }
 
+func IsStandaloneAIGCDemo(dir string) bool {
+	if !IsAIGCDemo(dir) {
+		return false
+	}
+	for _, name := range []string{"scripts/dev.cjs", "server/package.json", "server/app.js", "web/package.json", "web/src/App.tsx"} {
+		file, err := os.Stat(filepath.Join(dir, name))
+		if err != nil || !file.Mode().IsRegular() || file.Size() == 0 {
+			return false
+		}
+	}
+	web, webErr := Read(filepath.Join(dir, "web"))
+	server, serverErr := Read(filepath.Join(dir, "server"))
+	return webErr == nil && serverErr == nil && web.Scripts["dev"] != "" && server.Scripts["dev"] != "" && web.HasDependency("@byteplus/rtc")
+}
+
 func (pkg Package) IsAIGCDemo() bool {
 	return pkg.Name == "byteplus-rtc-aigc-demo" && pkg.Scripts["setup"] != "" && pkg.Scripts["dev"] != ""
 }

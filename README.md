@@ -8,10 +8,10 @@
 
 Requires Node.js 16 or later. Prebuilt binaries support macOS, Linux, and Windows on amd64 and arm64. The npm installer downloads the matching GitHub Release binary and verifies its SHA-256 checksum.
 
-Install from npm:
+Install the release candidate from npm:
 
 ```bash
-npm install -g @byteplus/convo-cli
+npm install -g @byteplus/convo-cli@next
 ```
 
 Available versions are listed in [GitHub Releases](https://github.com/byteplus-sdk/convo-cli/releases).
@@ -25,6 +25,8 @@ convo-cli version
 ## Quick start
 
 Use a BytePlus account with RTC enabled. Flexible mode defaults to ModelArk and Seed Speech. Realtime mode uses an OpenAI API key.
+
+For provider-by-provider onboarding, use the [official Skill](skills/byted-bp-convo-guide/SKILL.md). This flow requires 0.0.1-rc.4 or later; see [Skill onboarding](docs/setup.md).
 
 ```bash
 convo-cli auth login --browser=open
@@ -48,7 +50,8 @@ The Web Demo checks its selected configuration before a call. For projects with 
 | --- | --- |
 | `init [dir] --scene voice-agent --platform web` | Create a project from the pinned official template. |
 | `auth login` / `auth status` / `auth logout` | Manage BytePlus account authorization. |
-| `agent resources --write` / `agent check` | Select model and speech resources and check provider readiness. |
+| `agent resources --write` / `agent resources --module <name>` / `agent check` | Select model and speech resources and check provider readiness. |
+| `config set <field> <value>` / `config show --runtime` / `config validate` | Save provider settings and inspect the generated runtime request and readiness. |
 | `dev [--app-id <id>] [--auto-port]` | Configure RTC resources and run the Web app and companion service. |
 | `doctor [cli\|project]` / `explain-error <code>` | Check readiness and look up SDK or conversational AI runtime errors offline. |
 | `docs search/fetch/list` | Search and read current RTC documentation; `fetch --match` extracts matching sections and tables. |
@@ -81,7 +84,7 @@ convo-cli skills sync
 convo-cli skills list
 ```
 
-The Skill list should contain `byted-bp-convo-guide`.
+The Skill list should contain `byted-bp-convo-guide`. It guides ASR, LLM, TTS and optional features, using saved configuration to resume the conversation.
 
 Agents and scripts should pass `--format json`. Command data goes to stdout; progress and warnings go to stderr. Failures return a nonzero exit code and a stable `error.code`. Use `--dry-run` to preview configuration and project changes.
 

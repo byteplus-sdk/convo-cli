@@ -57,8 +57,11 @@ func TestStandaloneCLI(t *testing.T) {
 		cmd := exec.Command(binary, args...)
 		cmd.Dir = home
 		cmd.Env = append(os.Environ(), "CONVO_CLI_HOME="+home, "CONVO_CLI_STATE_DIR="+home, "CONVO_CLI_NO_UPDATE_NOTIFIER=1", "CONVO_CLI_NO_SKILLS_NOTIFIER=1", "CI=1")
-		output, err := cmd.CombinedOutput()
+		output, err := cmd.Output()
 		if err != nil {
+			if exit, ok := err.(*exec.ExitError); ok {
+				t.Fatalf("%v: %v\n%s\n%s", args, err, output, exit.Stderr)
+			}
 			t.Fatalf("%v: %v\n%s", args, err, output)
 		}
 		return output
@@ -66,6 +69,39 @@ func TestStandaloneCLI(t *testing.T) {
 	for _, args := range [][]string{{"--help"}, {"dev", "--help"}, {"auth", "login", "--help"}, {"token", "issue", "--help"}, {"agent", "--help"}, {"agent", "resources", "--help"}, {"docs", "--help"}, {"explain-error", "INVALID_TOKEN", "--format", "json"}, {"explain-error", "1004005", "--format", "json"}, {"explain-error", "SignatureDoesNotMatch", "--format", "json"}, {"skills", "list", "--format", "json"}, {"skills", "read", "byted-bp-convo-guide"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) { run(t, args...) })
 	}
+	t.Run("voice configuration and preserved credentials", func(t *testing.T) {
+		path := config.Path(home)
+		if err := config.Save(config.Default("voice-config", "voice-agent", "web"), path); err != nil {
+			t.Fatal(err)
+		}
+		run(t, "config", "set", "onboarding.mode", "realtime")
+		run(t, "config", "set", "onboarding.realtime.provider", "openai")
+		run(t, "config", "set", "onboarding.realtime.voice", "alloy")
+		run(t, "config", "set", "onboarding.realtime.credentials.APIKey", "${TEST_RUNTIME_KEY}")
+		status := run(t, "config", "show", "--runtime", "--format", "json")
+		var result struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(status, &result); err != nil || result.Data["configured"] != true || result.Data["request"] != nil {
+			t.Fatalf("runtime configuration: %s (%v)", status, err)
+		}
+		if _, ok := result.Data["next_step"]; ok {
+			t.Fatal("runtime configuration exposed workflow state")
+		}
+		before, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(t, "config", "set", "onboarding.role", "A patient voice assistant", "--dry-run")
+		after, err := os.ReadFile(path)
+		if err != nil || string(before) != string(after) {
+			t.Fatal("dry-run changed saved configuration")
+		}
+		cfg, err := config.Load(path)
+		if err != nil || cfg.Onboarding.Realtime.Provider != "openai" || cfg.Onboarding.Realtime.Credentials["APIKey"] != "${TEST_RUNTIME_KEY}" {
+			t.Fatal("configuration lost the selected provider or credential reference")
+		}
+	})
 	t.Run("resource setup dry run", func(t *testing.T) {
 		if err := config.Save(config.Default("resource-selection", "voice-agent", "web"), filepath.Join(home, "byteplus-rtc.config.yaml")); err != nil {
 			t.Fatal(err)

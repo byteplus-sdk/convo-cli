@@ -30,7 +30,7 @@ func TestDevPortEnvironmentReachesNodeListenersAndProxy(t *testing.T) {
 		t.Run(strconv.FormatBool(automatic), func(t *testing.T) {
 			t.Setenv("NODE_OPTIONS", "")
 			t.Setenv("SERVER_PORT", "1")
-			ports := template.Ports{Web: reserveThenReleasePort(t), Server: reserveThenReleasePort(t)}
+			ports := reserveDevTestPorts(t)
 			if automatic {
 				occupied, err := net.Listen("tcp", "127.0.0.1:0")
 				if err != nil {
