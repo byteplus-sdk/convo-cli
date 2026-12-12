@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-## 0.0.1-rc.4
+## 0.0.1
 
+- Build with Go 1.26.12, including fixes for HTTP trailer handling, IDNA processing and HTTPS proxy connection reuse.
 - Guide provider-by-provider onboarding through the Skill, using project, configuration, resource and development commands for execution.
 - Save provider choices and expose a sanitized runtime configuration, request and readiness summary through `config show --runtime`.
 - Discover module-specific RTC, Seed and ModelArk resources, current Seed system voices and account-owned cloned voices; use current provider documentation for third-party selections.

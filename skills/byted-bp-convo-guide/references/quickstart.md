@@ -20,7 +20,7 @@ Read `data.configured`, `configuration`, `summary`, `request`, `schema_ready`, `
 
 ## Project creation
 
-Create a project with 0.0.1-rc.4 or later and the pinned official Demo:
+Create a project with 0.0.1 or later and the pinned official Demo:
 
 ```bash
 convo-cli init /absolute/path/my-agent --scene voice-agent --platform web

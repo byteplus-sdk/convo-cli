@@ -4,7 +4,7 @@ The official [Skill](../skills/byted-bp-convo-guide/SKILL.md) guides the convers
 
 ## First project
 
-Use convo-cli 0.0.1-rc.4 or later and its pinned Demo template. Retain the resolved CLI executable and absolute project directory:
+Use convo-cli 0.0.1 or later and its pinned Demo template. Retain the resolved CLI executable and absolute project directory:
 
 ```bash
 convo-cli version --format json

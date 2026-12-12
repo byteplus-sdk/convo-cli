@@ -1,7 +1,7 @@
 ---
 name: byted-bp-convo-guide
 description: Guide, configure, run and diagnose BytePlus RTC conversational AI and VoiceChat projects. Use for BytePlus voice agents, StartVoiceChat, RTC_AIGC_Demo, convo-cli, ASR, LLM, TTS, room audio and related RTC documentation or errors.
-version: "0.0.1-rc.4"
+version: "0.0.1"
 ---
 
 # BytePlus Conversational AI Guide
@@ -12,7 +12,7 @@ Guide the user in their language. Use English for CLI commands and technical ide
 convo-cli version --format json
 ```
 
-The module-scoped resource and runtime configuration flow requires 0.0.1-rc.4 or later. Check the installed version and command help before execution. Earlier installations can use the [existing resource workflow](references/resource-setup.md#existing-resource-command). Install or update the public CLI when it is part of the authorized task.
+The module-scoped resource and runtime configuration flow requires 0.0.1 or later. Check the installed version and command help before execution. Earlier installations can use the [existing resource workflow](references/resource-setup.md#existing-resource-command). Install or update the public CLI when it is part of the authorized task.
 
 ## Route by intent
 
