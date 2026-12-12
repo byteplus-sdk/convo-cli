@@ -8,10 +8,10 @@
 
 Requires Node.js 16 or later. Prebuilt binaries support macOS, Linux, and Windows on amd64 and arm64. The npm installer downloads the matching GitHub Release binary and verifies its SHA-256 checksum.
 
-Install the release candidate from npm:
+Install from npm:
 
 ```bash
-npm install -g @byteplus/convo-cli@next
+npm install -g @byteplus/convo-cli
 ```
 
 Available versions are listed in [GitHub Releases](https://github.com/byteplus-sdk/convo-cli/releases).
@@ -26,7 +26,7 @@ convo-cli version
 
 Use a BytePlus account with RTC enabled. Flexible mode defaults to ModelArk and Seed Speech. Realtime mode uses an OpenAI API key.
 
-For provider-by-provider onboarding, use the [official Skill](skills/byted-bp-convo-guide/SKILL.md). This flow requires 0.0.1-rc.4 or later; see [Skill onboarding](docs/setup.md).
+For provider-by-provider onboarding, use the [official Skill](skills/byted-bp-convo-guide/SKILL.md). This flow requires 0.0.1 or later; see [Skill onboarding](docs/setup.md).
 
 ```bash
 convo-cli auth login --browser=open
@@ -102,7 +102,7 @@ The Signin session is stored at `~/.convo-cli/auth.json` by default. Use `convo-
 
 ## Development
 
-Building from source requires Go 1.26.11 or later:
+Building from source requires Go 1.26.12 or later:
 
 ```bash
 make build
