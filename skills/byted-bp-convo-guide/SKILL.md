@@ -1,7 +1,7 @@
 ---
 name: byted-bp-convo-guide
 description: Guide, configure, run, deploy to BytePlus IGA Pages and diagnose BytePlus RTC conversational AI and VoiceChat projects. Use for BytePlus voice agents, StartVoiceChat, RTC_AIGC_Demo, convo-cli, ASR, LLM, TTS, room audio and related RTC documentation or errors.
-version: "0.0.1"
+version: "0.0.2-beta.1"
 ---
 
 # BytePlus Conversational AI Guide
