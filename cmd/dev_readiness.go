@@ -43,9 +43,9 @@ func runDevServices(ctx context.Context, dir string, tasks, env []string, ports 
 		}
 	}
 	command := tasks[len(tasks)-1]
-	if logs.vite && logs.typecheckRequired {
+	if (logs.vite || logs.nextJS) && logs.typecheckRequired {
 		if !logs.typecheckScript {
-			return devServiceError("web/package.json must define a typecheck script for the Vite TypeScript project")
+			return devServiceError("web/package.json must define a typecheck script for the TypeScript project")
 		}
 		command = "npm --prefix web run typecheck && (" + command + ")"
 	}
@@ -190,6 +190,10 @@ func stopDevTaskWithin(cmd *exec.Cmd, waited <-chan error, tree *devProcessTree,
 }
 
 func probeDevServices(ctx context.Context, ports template.Ports, logs *devCompilationLog, entryModules []string) <-chan devServiceState {
+	configPath := "/runtimeConfig"
+	if logs.nextJS {
+		configPath = "/api/runtimeConfig"
+	}
 	states := make(chan devServiceState)
 	go func() {
 		transport := &http.Transport{DisableKeepAlives: true}
@@ -204,7 +208,7 @@ func probeDevServices(ctx context.Context, ports template.Ports, logs *devCompil
 			state := devServiceState{
 				server: probeDevEndpoint(ctx, client, ports.Server, "/health", "health"),
 				web: probeDevEndpoint(ctx, client, ports.Web, "/", "page") &&
-					probeDevEndpoint(ctx, client, ports.Web, "/runtimeConfig", "config") &&
+					probeDevEndpoint(ctx, client, ports.Web, configPath, "config") &&
 					probeViteEntryModules(ctx, client, ports.Web, entryModules),
 			}
 			select {

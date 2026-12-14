@@ -1,0 +1,10 @@
+# Publish the RTC Demo to BytePlus IGA Pages
+
+Use this route when the user asks to put the Demo online. Keep review, build and deployment requests distinct. A request for a local check ends after the build.
+
+1. Locate the Demo root. Verify that its package scripts include `pages:build` and `pages:deploy`. For an older template, preserve the project and ask before upgrading. Use Node.js 22 and npm 10. Run `npm run setup` for a fresh checkout.
+2. From `web/`, run `npm run iga -- --version` to check the bundled IGA CLI (at least 1.3.0). Use the BytePlus IGA Pages plugin when available.
+3. For publication, stay in `web/` and run `npm run iga -- whoami`. Resume after local `npm run iga -- login` if required. Reuse the linked Pages upload project. Verify its identity against the requested target. For an existing project use `npm run iga -- pages link --project <id-or-name>`. For an authorized new upload project use `npm run iga -- pages link --name <name>`. Ask for a target when ambiguous. GitHub-linked projects require a different deployment source.
+4. From `web/`, check names with `npm run iga -- pages env list`. Use the Demo README for the required runtime and provider variables. Collect missing values through hidden input using `npm run iga -- pages env add NAME` or the console. Keep local login sessions, .env files and secret values out of deployment artifacts and chat. Cloud calls use server credentials and the selected provider settings. Local CLI login and local Skill state stay on the developer machine.
+5. From the Demo root, run `npm run pages:deploy` for an authorized release. This builds and checks a fresh bundle before uploading it. Use `npm run pages:build` for local validation. Stop on errors and report the failing step.
+6. Open the returned HTTPS preview, preserving its access parameters. Check the access prompt for the `demo` user, then verify the signed-in page, runtime configuration and provider check with the user. Return the preview URL privately with the verified status. Report real speech and avatar playback separately when confirmed.

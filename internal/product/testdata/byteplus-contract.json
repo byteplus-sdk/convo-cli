@@ -102,14 +102,14 @@
     "update_notifier_env": "CONVO_CLI_NO_UPDATE_NOTIFIER"
   },
   "template": {
-    "commit": "71b4f85698070daf0e1db7fe2b7da3854eddc938",
+    "commit": "5e1b5e434361c9808a19eb1ab8f5827f61407bea",
     "manifest_file": "byteplus-rtc.template.yaml",
     "platform": "web",
     "repository": "byteplus-sdk/RTC_AIGC_Demo",
     "scene": "voice-agent",
     "sdk_name": "@byteplus/rtc",
     "sdk_version": "4.69.3",
-    "sha256": "86824654fa2f17f59613e45396a1fc39d17dec915fe314fab97be6b6bc3596f5",
+    "sha256": "729cf88779f88d899f6a0b85a6e92d1dba7ad1722cc6475285b014d3441d8d83",
     "taskfile": "byteplus-rtc.taskfile.yaml"
   },
   "voicechat": {
