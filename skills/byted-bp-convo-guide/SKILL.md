@@ -1,6 +1,6 @@
 ---
 name: byted-bp-convo-guide
-description: Guide, configure, run and diagnose BytePlus RTC conversational AI and VoiceChat projects. Use for BytePlus voice agents, StartVoiceChat, RTC_AIGC_Demo, convo-cli, ASR, LLM, TTS, room audio and related RTC documentation or errors.
+description: Guide, configure, run, deploy to BytePlus IGA Pages and diagnose BytePlus RTC conversational AI and VoiceChat projects. Use for BytePlus voice agents, StartVoiceChat, RTC_AIGC_Demo, convo-cli, ASR, LLM, TTS, room audio and related RTC documentation or errors.
 version: "0.0.1"
 ---
 
@@ -19,6 +19,7 @@ The module-scoped resource and runtime configuration flow requires 0.0.1 or late
 | Intent or stage | Reference |
 | --- | --- |
 | New project, existing configuration, interruption, startup or first call | [Quickstart](references/quickstart.md) |
+| Publish the RTC Demo, deploy to IGA Pages or refresh a preview | [IGA Pages](references/iga-pages.md) |
 | Provider fields, named resources, local credentials or account access | [Resource setup](references/resource-setup.md) |
 | Seed voices, avatar, features, advanced settings, extensions or Realtime | [Onboarding options](references/onboarding-options.md) |
 | Start, stop or signed VoiceChat API operations | [VoiceChat API](references/voicechat-api.md) |

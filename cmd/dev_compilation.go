@@ -27,6 +27,7 @@ type devCompilationLog struct {
 	failed            bool
 	typecheckRequired bool
 	typechecked       bool
+	nextJS            bool
 	vite              bool
 	typecheckScript   bool
 	webRoot           string
@@ -45,7 +46,8 @@ func newDevCompilationLog(dir string, dest io.Writer) *devCompilationLog {
 	if err != nil {
 		return log
 	}
-	log.vite = pkg.HasDependency("vite")
+	log.nextJS = pkg.HasDependency("next")
+	log.vite = !log.nextJS && pkg.HasDependency("vite")
 	log.required = log.vite || pkg.HasDependency("react-scripts")
 	log.typecheckScript = pkg.Scripts["typecheck"] != ""
 	if _, err := os.Stat(filepath.Join(dir, "web", "tsconfig.json")); err == nil {

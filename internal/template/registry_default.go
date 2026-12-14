@@ -6,8 +6,8 @@ package template
 import "convo-cli/internal/product"
 
 const (
-	bytePlusVoiceAgentRemoteCommit    = "71b4f85698070daf0e1db7fe2b7da3854eddc938"
-	bytePlusVoiceAgentCandidateSHA256 = "86824654fa2f17f59613e45396a1fc39d17dec915fe314fab97be6b6bc3596f5"
+	bytePlusVoiceAgentRemoteCommit    = "5e1b5e434361c9808a19eb1ab8f5827f61407bea"
+	bytePlusVoiceAgentCandidateSHA256 = "729cf88779f88d899f6a0b85a6e92d1dba7ad1722cc6475285b014d3441d8d83"
 )
 
 // The URL and checksum are variables so local/E2E tests can serve the exact

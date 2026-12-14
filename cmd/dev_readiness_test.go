@@ -41,7 +41,11 @@ func TestDevServiceHelperProcess(t *testing.T) {
 		}
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	})
-	mux.HandleFunc("/runtimeConfig", func(w http.ResponseWriter, r *http.Request) {
+	configPath := "/runtimeConfig"
+	if mode == "next" {
+		configPath = "/api/runtimeConfig"
+	}
+	mux.HandleFunc(configPath, func(w http.ResponseWriter, r *http.Request) {
 		if mode == "bad-proxy" {
 			w.WriteHeader(http.StatusBadGateway)
 			return
@@ -66,6 +70,31 @@ func TestDevServiceHelperProcess(t *testing.T) {
 		os.Exit(7)
 	}
 	select {}
+}
+
+func TestNextDevProbesPagesAPIWithViteTestDependency(t *testing.T) {
+	t.Setenv("GO_WANT_DEV_SERVICE_HELPER", "next")
+	dir := t.TempDir()
+	web := filepath.Join(dir, "web")
+	if err := os.Mkdir(web, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(web, "package.json"), []byte(`{"dependencies":{"next":"15"},"devDependencies":{"vite":"8"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ports := reserveDevTestPorts(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ready := false
+	err := runDevServices(ctx, dir, []string{testHelperCommand(t, "TestDevServiceHelperProcess")}, devPortEnv(ports), ports, 5*time.Second, func() error {
+		ready = true
+		cancel()
+		return nil
+	})
+	if !ready {
+		t.Fatalf("Next.js did not become ready: %v", err)
+	}
+	waitForDevPortsReleased(t, ports.Web, ports.Server)
 }
 
 func TestViteCompilationHandlesPrefixedLogs(t *testing.T) {

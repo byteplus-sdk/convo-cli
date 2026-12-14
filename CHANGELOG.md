@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Create projects from the Next.js RTC Demo at `5e1b5e4` and check the web server through its Pages API.
+- Use the conversational AI Skill to build and publish a password-protected Demo to BytePlus IGA Pages.
+
 ## 0.0.1
 
 - Build with Go 1.26.12, including fixes for HTTP trailer handling, IDNA processing and HTTPS proxy connection reuse.
