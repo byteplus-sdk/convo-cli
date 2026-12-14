@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.2-beta.1
+
 - Create projects from the Next.js RTC Demo at `5e1b5e4` and check the web server through its Pages API.
 - Use the conversational AI Skill to build and publish a password-protected Demo to BytePlus IGA Pages.
 
